@@ -50,4 +50,27 @@ function weakPasswordReason(username, password) {
   return null;
 }
 
-module.exports = { weakPasswordReason };
+// Length limits for NEW passwords. Change the two numbers here to adjust them.
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX = 20;
+
+// Returns a message if the password lacks a capital letter or a number,
+// or null if it is fine.
+function passwordStructureProblem(password) {
+  if (!/[A-Z]/.test(password)) {
+    return "Your password needs at least one capital letter.";
+  }
+
+  if (!/[0-9]/.test(password)) {
+    return "Your password needs at least one number.";
+  }
+
+  return null;
+}
+
+module.exports = {
+  weakPasswordReason,
+  passwordStructureProblem,
+  PASSWORD_MIN,
+  PASSWORD_MAX
+};

@@ -29,3 +29,11 @@ test("strong passwords and passphrases are accepted", () => {
   assert.strictEqual(weakPasswordReason("someone", "correct horse battery"), null);
   assert.strictEqual(weakPasswordReason("someone", "tr0ub4dor&3x"), null);
 });
+
+const { passwordStructureProblem } = require("../src/utils/passwordRules");
+
+test("a password needs a capital letter and a number", () => {
+  assert.ok(passwordStructureProblem("alllowercase1"));
+  assert.ok(passwordStructureProblem("NoNumbersHere"));
+  assert.strictEqual(passwordStructureProblem("Zebra-42"), null);
+});
