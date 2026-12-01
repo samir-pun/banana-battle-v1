@@ -17,7 +17,7 @@ const {
 } = require("../src/services/user.service");
 
 test("creating an account returns the id and username only", async () => {
-  const user = await createUser("sam_1", "password123");
+  const user = await createUser("sam_1", "Banana-Split-42");
 
   assert.strictEqual(user.username, "sam_1");
   assert.strictEqual(typeof user.id, "number");
@@ -26,7 +26,7 @@ test("creating an account returns the id and username only", async () => {
 });
 
 test("a username can only be used once, ignoring upper and lower case", async () => {
-  await createUser("alex", "password123");
+  await createUser("alex", "Banana-Split-42");
 
   await assert.rejects(
     () => createUser("ALEX", "different-password"),
@@ -37,15 +37,15 @@ test("a username can only be used once, ignoring upper and lower case", async ()
 test("invalid usernames and passwords are rejected", async () => {
   const invalid = (error) => error.code === "INVALID_INPUT";
 
-  await assert.rejects(() => createUser("ab", "password123"), invalid);
-  await assert.rejects(() => createUser("has space", "password123"), invalid);
-  await assert.rejects(() => createUser("a".repeat(21), "password123"), invalid);
+  await assert.rejects(() => createUser("ab", "Banana-Split-42"), invalid);
+  await assert.rejects(() => createUser("has space", "Banana-Split-42"), invalid);
+  await assert.rejects(() => createUser("a".repeat(21), "Banana-Split-42"), invalid);
   await assert.rejects(() => createUser("validname", "short"), invalid);
   await assert.rejects(
     () => createUser("validname", "x".repeat(73)),
     invalid
   );
-  await assert.rejects(() => createUser(123, "password123"), invalid);
+  await assert.rejects(() => createUser(123, "Banana-Split-42"), invalid);
 });
 
 test("logging in works only with the right username and password", async () => {
@@ -61,7 +61,7 @@ test("logging in works only with the right username and password", async () => {
 });
 
 test("looking up a user by id never returns the password hash", async () => {
-  const created = await createUser("lookup_user", "password123");
+  const created = await createUser("lookup_user", "Banana-Split-42");
   const found = getUserById(created.id);
 
   assert.deepStrictEqual(found, {
@@ -69,4 +69,15 @@ test("looking up a user by id never returns the password hash", async () => {
     username: "lookup_user"
   });
   assert.strictEqual(getUserById(999999), null);
+});
+test("registration rejects weak passwords but accepts a strong one", async () => {
+  const invalid = (error) => error.code === "INVALID_INPUT";
+
+  await assert.rejects(() => createUser("weak_one", "password"), invalid);
+  await assert.rejects(() => createUser("weak_one", "12345678"), invalid);
+  await assert.rejects(() => createUser("weak_one", "Weak_one-2026"), invalid);
+
+  const created = await createUser("weak_one", "Banana-Split-42");
+
+  assert.strictEqual(created.username, "weak_one");
 });

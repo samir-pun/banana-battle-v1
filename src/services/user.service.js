@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const bcrypt = require("bcrypt");
 const Database = require("better-sqlite3");
+const { weakPasswordReason } = require("../utils/passwordRules");
 
 // Cost factor: each +1 doubles the time needed to compute (and to brute-force) a hash.
 const BCRYPT_ROUNDS = 12;
@@ -69,6 +70,12 @@ function validateCredentials(username, password) {
     Buffer.byteLength(password) > 72
   ) {
     throw fail("INVALID_INPUT", "Password must be 8-72 characters long.");
+  }
+
+  const weak = weakPasswordReason(username, password);
+
+  if (weak) {
+    throw fail("INVALID_INPUT", weak);
   }
 }
 
