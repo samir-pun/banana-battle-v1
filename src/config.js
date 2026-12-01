@@ -26,6 +26,12 @@ module.exports = {
   SESSION_MAX_AGE: 24 * 60 * 60 * 1000, // 1 day
   IS_PRODUCTION: process.env.NODE_ENV === "production",
 
+  // How many proxies sit in front of the app (0 = none, the default).
+  // Behind an HTTPS proxy (Render, Railway, nginx...) set TRUST_PROXY=1,
+  // otherwise the secure cookie is never sent and logins fail. It also lets
+  // the rate limiter see each visitor's real address.
+  TRUST_PROXY: Number(process.env.TRUST_PROXY) || 0,
+
   // Rate limit for login and register: at most AUTH_MAX_ATTEMPTS requests
   // per address in each AUTH_WINDOW_MS. Both can be overridden with
   // environment variables, which makes the limit easy to test.
