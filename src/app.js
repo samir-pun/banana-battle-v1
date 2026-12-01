@@ -5,6 +5,7 @@
 
 const express = require("express");
 const path = require("path");
+const { TRUST_PROXY } = require("./config");
 
 const { sessionMiddleware } = require("./middleware/session");
 const puzzleRoutes = require("./routes/puzzle.routes");
@@ -16,6 +17,11 @@ const { rooms } = require("./services/room.service");
 const { requireAuth } = require("./middleware/requireAuth");
 
 const app = express();
+
+// Only trust the X-Forwarded-* headers when we really run behind a proxy.
+if (TRUST_PROXY > 0) {
+  app.set("trust proxy", TRUST_PROXY);
+}
 
 // Serve the front-end files from the public folder.
 // (public/ is one level above src/, hence "..")
