@@ -3,9 +3,16 @@
   "version": "2.0.0",
   "description": "Banana Battle - multiplayer puzzle game, built as microservices",
   "private": true,
+  
   "scripts": {
-    "dev": "concurrently -n auth,puzzle,game,gateway \"npm run dev --prefix services/auth-service\" \"npm run dev --prefix services/puzzle-service\" \"npm run dev --prefix services/game-service\" \"npm run dev --prefix gateway\""
+    "start": "concurrently -n auth,puzzle,game,gateway \"npm start --prefix services/auth-service\" \"npm start --prefix services/puzzle-service\" \"npm start --prefix services/game-service\" \"npm start --prefix gateway\"",
+  "dev": "concurrently -n auth,puzzle,game,gateway \"npm run dev --prefix services/auth-service\" \"npm run dev --prefix services/puzzle-service\" \"npm run dev --prefix services/game-service\" \"npm run dev --prefix gateway\"",
+  "test": "npm test --prefix services/auth-service && npm test --prefix services/game-service",
+  "install:all": "npm install && npm install --prefix gateway && npm install --prefix services/auth-service && npm install --prefix services/puzzle-service && npm install --prefix services/game-service"
   },
+
+
+
   "license": "ISC",
   "devDependencies": {
     "concurrently": "^10.1.0"
