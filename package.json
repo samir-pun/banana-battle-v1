@@ -1,23 +1,13 @@
 {
-  "name": "banana-battle-v1",
-  "version": "1.0.0",
-  "description": "Banana Battle - multiplayer puzzle game using the Banana Game API",
-  "main": "src/server.js",
+  "name": "banana-battle",
+  "version": "2.0.0",
+  "description": "Banana Battle - multiplayer puzzle game, built as microservices",
+  "private": true,
   "scripts": {
-    "start": "node --env-file=.env src/server.js",
-    "dev": "node --watch --env-file=.env src/server.js",
-    "test": "node --test tests/*.test.js"
+    "dev": "concurrently -n auth,puzzle,game,gateway \"npm run dev --prefix services/auth-service\" \"npm run dev --prefix services/puzzle-service\" \"npm run dev --prefix services/game-service\" \"npm run dev --prefix gateway\""
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "type": "commonjs",
-  "dependencies": {
-    "bcrypt": "^6.0.0",
-    "better-sqlite3": "^13.0.3",
-    "express": "^5.3.0",
-    "express-rate-limit": "^8.7.2",
-    "express-session": "^1.19.0",
-    "socket.io": "^4.8.4"
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
