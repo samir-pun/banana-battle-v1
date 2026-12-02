@@ -6,6 +6,9 @@ module.exports = {
   AUTH_URL: process.env.AUTH_URL || "http://localhost:5002",
   PUZZLE_URL: process.env.PUZZLE_URL || "http://localhost:5003",
 
+  // Shared secret for service-to-service calls (set in .env, never in Git).
+  INTERNAL_API_KEY: process.env.INTERNAL_API_KEY || "",
+
   MAX_PLAYERS_PER_ROOM: 8,
   MAX_NICKNAME_LENGTH: 20,
   AVATAR_FEATURES: ["color", "eyes", "mouth"],

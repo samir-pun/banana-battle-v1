@@ -2,10 +2,11 @@
 // puzzle-service. Replaces the old require("./puzzle.service"); the function
 // keeps the same name and returns the same { image, answer }.
 
-const { PUZZLE_URL } = require("../config");
+const { PUZZLE_URL, INTERNAL_API_KEY } = require("../config");
 
 async function fetchRoundPuzzle() {
   const response = await fetch(`${PUZZLE_URL}/internal/round-puzzle`, {
+    headers: { "X-Internal-Key": INTERNAL_API_KEY },
     signal: AbortSignal.timeout(15000)
   });
 
