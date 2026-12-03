@@ -1,29 +1,21 @@
-// puzzle-service entry point.
-// Public API (through the gateway):   /api/puzzle, /api/puzzle/check
-// Internal API (service-to-service):  /internal/round-puzzle
-//   The gateway does not proxy /internal, so browsers cannot reach it.
-//   game-service calls it to get a puzzle WITH its answer for a game round.
+// puzzle-service entry point. It has no public API any more: its only
+// endpoint is internal, protected by a shared secret (see
+// middleware/internalKey.js), and the gateway does not forward to it.
+// game-service calls it to get a puzzle WITH its answer.
+// Code generated with AI assistance (Claude, Anthropic), then reviewed by me.
 
 const express = require("express");
 const { PORT, INTERNAL_API_KEY } = require("./config");
-const { requireAuth } = require("./middleware/requireAuth");
 const { requireInternalKey } = require("./middleware/internalKey");
-const puzzleRoutes = require("./routes/puzzle.routes");
 const { fetchRoundPuzzle } = require("./services/puzzle.service");
 
-// The internal routes are useless without the shared key, so refuse to start.
 if (!INTERNAL_API_KEY) {
-  console.error("INTERNAL_API_KEY is not set in services/puzzle-service/.env");
-  process.exit(1);
+  throw new Error("INTERNAL_API_KEY is not set. Add it to this service's .env file.");
 }
 
 const app = express();
 
 app.disable("x-powered-by");
-
-app.use(express.json({ limit: "10kb" }));
-
-app.use("/api/puzzle", requireAuth, puzzleRoutes);
 
 app.get("/internal/round-puzzle", requireInternalKey, async (req, res) => {
   try {
@@ -35,6 +27,6 @@ app.get("/internal/round-puzzle", requireInternalKey, async (req, res) => {
   }
 });
 
-app.listen(PORT, "127.0.0.1", () => {
+app.listen(PORT, () => {
   console.log(`Puzzle service running at http://localhost:${PORT}`);
 });
