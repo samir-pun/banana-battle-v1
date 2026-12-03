@@ -5,10 +5,9 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node --env-file=.env src/server.js",
-    "dev": "node --watch --env-file=.env src/server.js"
+    "dev": "node --watch --env-file=.env src/server.js",
+    "test": "node --test tests/*.test.js"
   },
-
-  
   "keywords": [],
   "author": "",
   "license": "ISC",
