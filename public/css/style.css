@@ -253,7 +253,7 @@ input:focus {
   transition: background 0.15s, transform 0.15s;
 }
 
-/* plAY now */
+
 .primary {
   background: #7dff45;
   color: #302100;
@@ -309,7 +309,7 @@ input:focus {
   overflow-wrap: anywhere;
 }
 
-/* How-to-play instructions */
+
 .step {
   display: flex;
   align-items: flex-start;
@@ -383,14 +383,14 @@ footer {
 }
 
 
-/* Login / register page */
+
 .auth-layout {
   grid-template-columns: minmax(0, 420px);
   justify-content: center;
 }
 
 
-/* Log out button in the top bar */
+
 .logout-btn {
   padding: 6px 12px;
   border: 2px solid #071a64;

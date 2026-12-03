@@ -1,4 +1,5 @@
-// auth-service entry point.
+
+
 
 const app = require("./app");
 const { PORT } = require("./config");

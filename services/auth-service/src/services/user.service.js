@@ -1,8 +1,5 @@
-// user.service.js - user accounts (virtual identity).
-// Stores users in a local SQLite database. Passwords are NEVER stored in
-// plain text: only a bcrypt hash is saved.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
+
 
 const fs = require("fs");
 const path = require("path");
@@ -15,10 +12,10 @@ const {
   PASSWORD_MAX
 } = require("../utils/passwordRules");
 
-// Cost factor: each +1 doubles the time needed to compute (and to brute-force) a hash.
+
 const BCRYPT_ROUNDS = 12;
 
-// Tests set DATABASE_PATH=:memory: so they never touch the real database.
+
 const DATABASE_PATH =
   process.env.DATABASE_PATH ||
   path.join(__dirname, "..", "..", "data", "banana.db");
@@ -38,8 +35,8 @@ db.exec(`
   )
 `);
 
-// Prepared statements: values are passed separately from the SQL text,
-// which protects against SQL injection.
+
+
 const insertUser = db.prepare(
   "INSERT INTO users (username, password_hash) VALUES (?, ?)"
 );
@@ -50,8 +47,7 @@ const selectById = db.prepare(
   "SELECT id, username FROM users WHERE id = ?"
 );
 
-// A fake hash used when the username does not exist, so that a failed login
-// takes about as long whether or not the user exists (prevents timing leaks).
+
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", BCRYPT_ROUNDS);
 
 function fail(code, message) {
@@ -68,7 +64,7 @@ function validateCredentials(username, password) {
     );
   }
 
-  // bcrypt only uses the first 72 bytes of a password, so we cap it there.
+
   if (
     typeof password !== "string" ||
     password.length < PASSWORD_MIN ||
@@ -90,7 +86,8 @@ function validateCredentials(username, password) {
   }
 }
 
-// Create a new account. Throws USERNAME_TAKEN or INVALID_INPUT.
+
+
 async function createUser(username, password) {
   validateCredentials(username, password);
 
@@ -107,7 +104,8 @@ async function createUser(username, password) {
   }
 }
 
-// Check a login. Returns { id, username } or null (never says WHICH part was wrong).
+
+
 async function verifyUser(username, password) {
   if (typeof username !== "string" || typeof password !== "string") {
     return null;

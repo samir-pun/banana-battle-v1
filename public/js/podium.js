@@ -1,14 +1,8 @@
-// podium.js - the final screen, shown when the game is finished.
-// The ranked players come from the server (playersUpdate with state
-// "finished"): sorted by score, ties broken by puzzles solved. This file
-// only draws them. All text is set with textContent, never as HTML.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
 
-// Silver on the left, gold in the middle, bronze on the right.
 const PODIUM_ORDER = [2, 1, 3];
 
-// The avatar is three stacked sprite layers, as on the landing page.
+
+
 function buildPodiumAvatar(avatar) {
   const box = document.createElement("div");
   box.className = "gs-avatar gs-pod-avatar";
@@ -27,8 +21,8 @@ function podiumName(player) {
   return player.id === socket.id ? `${player.nickname} (You)` : player.nickname;
 }
 
-// One column of the podium: avatar on top, then the block with rank, name
-// and points. The winner also gets a crown and a trophy.
+
+
 function buildPodiumColumn(player) {
   const column = document.createElement("div");
   column.className = `gs-pod-col gs-pod-${player.rank}`;
@@ -75,7 +69,7 @@ function buildPodiumColumn(player) {
   return column;
 }
 
-// Players from fourth place down: a small avatar, name and points.
+
 function buildOtherPlayer(player) {
   const item = document.createElement("div");
   item.className = "gs-pod-other";
@@ -137,9 +131,11 @@ function renderPodium(data) {
     others.appendChild(buildOtherPlayer(player));
   }
 
-  // Only the host can start another game.
+
+
   const footer = document.createElement("div");
   footer.className = "gs-pod-footer";
+
 
   if (data.hostId === socket.id) {
     const again = document.createElement("button");
@@ -157,6 +153,7 @@ function renderPodium(data) {
   panel.append(title, stage, others, footer);
   panel.hidden = false;
 }
+
 
 function hidePodium() {
   const panel = document.getElementById("gsPodium");

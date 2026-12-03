@@ -1,6 +1,4 @@
-/* game.css - styles for the multiplayer game screen (game.html).
-   Layout modelled on skribbl.io: top bar, players on the left,
-   puzzle in the middle, chat and answer box on the right. */
+
 
 .gs-screen {
   position: fixed;
@@ -16,7 +14,7 @@
   color: var(--panel-text);
 }
 
-/* The "hidden" attribute must win over the display rules below. */
+
 .gs-screen [hidden] {
   display: none !important;
 }
@@ -307,7 +305,7 @@
   color: #302100;
 }
 
-/* Phones and narrow windows: stack the three columns */
+
 @media (max-width: 900px) {
   .gs-main {
     grid-template-columns: 1fr;
@@ -340,7 +338,7 @@
   font-weight: 800;
 }
 
-/* Chat between players who have already solved the puzzle */
+/*  */
 .gs-msg-private {
   background: #e6f7df !important;
   font-style: italic;
@@ -353,7 +351,7 @@
   font-weight: 800;
 }
 
-/* Round results during the pause between rounds */
+
 .gs-results {
   list-style: none;
   width: 100%;
@@ -396,7 +394,7 @@
   color: #aab6cc;
 }
 
-/* Final podium (shown when the game is finished) */
+
 .gs-podium {
   position: absolute;
   inset: 0;
@@ -546,7 +544,7 @@
   white-space: nowrap;
 }
 
-/* Your own avatar gets a green outline. */
+
 .gs-pod-you .gs-avatar {
   box-shadow: 0 0 0 3px #7dff45;
 }

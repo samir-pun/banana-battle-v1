@@ -1,6 +1,4 @@
-// avatar.js - avatar customizer on the landing page.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const avatarState = {
   color: 0,

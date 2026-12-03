@@ -1,14 +1,5 @@
-// game.service.js - rules and engine of the multiplayer game.
-//
-// A room moves through these states, driven by events and timers:
-//   waiting -> loading -> playing -> between -> (next round) ... -> finished
-//
-// Events the engine EMITS to a room: roundStarted, roundEnded, gameOver,
-// playerSolved (plus playersUpdate through the broadcastPlayers function it
-// is given), and guessResult to the player who answered.
-//
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
+
 
 const {
   ROUNDS_PER_GAME,
@@ -21,10 +12,8 @@ const {
 const { rooms, getPublicPlayers } = require("./room.service");
 const { fetchRoundPuzzle } = require("./puzzle.client");
 
-// Points for a correct answer.
-//   msLeft    - milliseconds remaining on the round timer when answered
-//   livesLost - wrong guesses made before this correct answer
-// Faster answers earn more points; losing a life halves the points.
+
+
 function calculatePoints(msLeft, livesLost) {
   const fractionLeft = Math.min(Math.max(msLeft / ROUND_DURATION_MS, 0), 1);
 
@@ -40,8 +29,8 @@ function calculatePoints(msLeft, livesLost) {
   return points;
 }
 
-// Points each player earned in the round that just ended, highest first.
-// Players who did not solve it earn 0.
+
+
 function getRoundResults(room) {
   return Array.from(room.players.values())
     .map((player) => ({
@@ -63,12 +52,12 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
     }
   }
 
-  // Called when a room is deleted, so its timers do not keep running.
+
   function stopRoom(room) {
     clearTimer(room);
   }
 
-  // Host starts a new game.
+
   function startGame(socket) {
     const room = rooms.get(socket.data.roomCode);
 
@@ -104,7 +93,7 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
     room.state = "loading";
     room.currentPuzzle = null;
 
-    // Everyone starts the round with full lives and nothing solved.
+
     for (const player of room.players.values()) {
       player.lives = LIVES_PER_ROUND;
       player.solved = false;
@@ -134,7 +123,7 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
       return;
     }
 
-    // The room may have been deleted while we waited for the API.
+
     if (rooms.get(room.code) !== room || room.state !== "loading") return;
 
     room.state = "playing";
@@ -146,7 +135,7 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
 
     room.timer = setTimeout(() => endRound(room, "timeout"), ROUND_DURATION_MS);
 
-    // The answer is NOT in this event.
+
     io.to(room.code).emit("roundStarted", {
       round: room.round,
       totalRounds: ROUNDS_PER_GAME,
@@ -164,7 +153,7 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
 
     const isLastRound = room.round >= ROUNDS_PER_GAME;
 
-    // The answer is revealed only now that the round is over.
+
     io.to(room.code).emit("roundEnded", {
       round: room.round,
       answer: room.currentPuzzle.answer,
@@ -209,8 +198,8 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
     });
   }
 
-  // Is every player finished with this round (solved it, or out of lives)?
-  // If so, the round ends early.
+
+
   function checkAllDone(room) {
     if (room.state !== "playing" || room.players.size === 0) return;
 
@@ -223,8 +212,8 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
     }
   }
 
-  // A player submits an answer for the current round.
-  // Events: guessResult (to that player only) and playerSolved (to the room).
+
+
   function submitAnswer(socket, rawAnswer) {
     const room = rooms.get(socket.data.roomCode);
     const player = room && room.players.get(socket.id);
@@ -247,7 +236,7 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
       return;
     }
 
-    // Anything that is not a number is rejected WITHOUT costing a life.
+
     const answer = String(rawAnswer ?? "").trim();
 
     if (!/^\d{1,3}$/.test(answer)) {

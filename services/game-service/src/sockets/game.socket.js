@@ -1,21 +1,4 @@
-// game.socket.js - all Socket.IO event handling (event-driven programming).
-//
-// Events the server LISTENS for:  createRoom, joinRoom, startGame,
-//                                 submitAnswer, chatMessage, leaveRoom,
-//                                 disconnect
-// Events the server EMITS:        roomCreated, roomJoined, playersUpdate,
-//                                 systemMessage, chatMessage, gameError, and
-//                                 (from the game engine) roundStarted,
-//                                 roundEnded, playerSolved, guessResult,
-//                                 gameOver
-//
-// Sockets are authenticated: only logged-in users (valid session) may connect.
-// Abuse protection: one account can only be in one room at a time, room
-// actions are rate limited per account, the number of rooms is capped, and
-// open sockets are re-checked so a logout or expired session disconnects them.
-//
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const {
   MAX_PLAYERS_PER_ROOM,
@@ -40,13 +23,13 @@ const { getUserFromCookie } = require("../services/auth.client");
 const { validateNickname, validateAvatar } = require("../utils/validators");
 const { createRateLimiter } = require("../utils/rateLimiter");
 
-// Chat limits: short messages, and no flooding.
+
 const CHAT_MAX_LENGTH = 120;
 const CHAT_WINDOW_MS = 10 * 1000;
 const CHAT_MAX_PER_WINDOW = 5;
 
 function registerSocketHandlers(io) {
-  // Send the current room state (players, ranking, round) to everyone in a room.
+
   function broadcastPlayers(roomCode) {
     const room = rooms.get(roomCode);
 
@@ -62,10 +45,10 @@ function registerSocketHandlers(io) {
     });
   }
 
-  // The game engine: rounds, timer, lives and points.
+
   const engine = createGameEngine(io, broadcastPlayers);
 
-  // Limits per account (not per socket), so opening more sockets does not help.
+
   const roomActionLimiter = createRateLimiter({
     windowMs: ROOM_ACTION_WINDOW_MS,
     max: ROOM_ACTIONS_PER_WINDOW
@@ -75,7 +58,7 @@ function registerSocketHandlers(io) {
     max: START_GAME_PER_WINDOW
   });
 
-  // True (and tells the player) when they are doing this too often.
+
   function tooFast(socket, limiter) {
     if (limiter.allow(socket.data.userId)) return false;
 
@@ -85,13 +68,13 @@ function registerSocketHandlers(io) {
     return true;
   }
 
-  // Disconnect a socket with a reason the browser can show.
+
   function kick(socket, message) {
     socket.emit("gameError", { message });
-    socket.disconnect(true); // fires "disconnect", which removes the player
+    socket.disconnect(true);
   }
 
-  // Remove a player from their room; delete the room if it becomes empty.
+
   function removePlayer(socket) {
     const roomCode = socket.data.roomCode;
 
@@ -250,7 +233,7 @@ function registerSocketHandlers(io) {
 
     socket.emit("roomJoined", { roomCode });
 
-    // Tell everyone else in the room (not the player who just joined).
+
     socket.to(roomCode).emit("systemMessage", {
       text: `${nickname} joined the room.`,
       kind: "join"
@@ -258,13 +241,11 @@ function registerSocketHandlers(io) {
 
     broadcastPlayers(roomCode);
 
-    // If a round is already running, send the newcomer the current puzzle.
+
     engine.syncPlayer(socket, room);
   }
 
-  // A chat message from a player.
-  // The sender's name comes from the server-side player record (which was
-  // built from the login session), never from the message itself.
+
   function chat(socket, data) {
     const room = rooms.get(socket.data.roomCode);
     const player = room && room.players.get(socket.id);
@@ -282,7 +263,7 @@ function registerSocketHandlers(io) {
       return;
     }
 
-    // Rate limit: at most CHAT_MAX_PER_WINDOW messages per window.
+
     const now = Date.now();
     const recent = (socket.data.chatTimes || []).filter(
       (time) => now - time < CHAT_WINDOW_MS
@@ -300,8 +281,8 @@ function registerSocketHandlers(io) {
 
     const message = { id: player.id, nickname: player.nickname, text };
 
-    // While a round is running, a player who has solved the puzzle may only
-    // talk to other players who have solved it, so the answer cannot leak.
+
+
     const solvedOnly = room.state === "playing" && player.solved;
 
     if (!solvedOnly) {
@@ -316,9 +297,8 @@ function registerSocketHandlers(io) {
     }
   }
 
-  // Authentication for sockets: only logged-in users may connect.
-  // This runs once, when the connection is made. The login cookie sent
-  // with the connection is checked by auth-service.
+
+
   io.use(async (socket, next) => {
     try {
       const user = await getUserFromCookie(socket.request.headers.cookie);
@@ -327,11 +307,10 @@ function registerSocketHandlers(io) {
         return next(new Error("unauthorized"));
       }
 
-      // Remember WHO this socket is, taken from auth-service,
-      // never from anything the browser sends.
+
       socket.data.userId = user.id;
       socket.data.username = user.username;
-      socket.data.cookie = socket.request.headers.cookie; // for the re-check below
+      socket.data.cookie = socket.request.headers.cookie;
       socket.data.connectedAt = Date.now();
       next();
     } catch (error) {
@@ -340,7 +319,7 @@ function registerSocketHandlers(io) {
     }
   });
 
-  // Register the event listeners for every new connection.
+
   io.on("connection", (socket) => {
     console.log(`Player connected: ${socket.data.username} (${socket.id})`);
 
@@ -352,23 +331,23 @@ function registerSocketHandlers(io) {
       joinRoom(socket, data);
     });
 
-    // Host starts the game (the engine checks that the sender is the host).
+
     socket.on("startGame", () => {
       if (tooFast(socket, startGameLimiter)) return;
       engine.startGame(socket);
     });
 
-    // A player answers the current puzzle.
+
     socket.on("submitAnswer", (data) => {
       engine.submitAnswer(socket, data && data.answer);
     });
 
-    // A player sends a chat message.
+
     socket.on("chatMessage", (data) => {
       chat(socket, data);
     });
 
-    // A player leaves the room on purpose (Leave button).
+
     socket.on("leaveRoom", () => {
       removePlayer(socket);
     });
@@ -379,9 +358,8 @@ function registerSocketHandlers(io) {
     });
   });
 
-  // Re-check every open socket's login. A socket is only authenticated when
-  // it connects, so without this it would outlive a logout. Sockets sharing
-  // one cookie (same browser) are checked with a single call.
+
+
   const loginCheck = setInterval(async () => {
     const byCookie = new Map();
 
@@ -407,7 +385,8 @@ function registerSocketHandlers(io) {
             }
           }
         } catch (error) {
-          // auth-service unreachable: keep players connected, retry next time
+
+
           console.error("Login re-check failed:", error.message);
         }
       })

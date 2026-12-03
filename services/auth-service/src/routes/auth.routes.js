@@ -1,11 +1,5 @@
-// auth.routes.js - register, login, logout and "who am I" (virtual identity).
-//   POST /api/auth/register  -> create account and log in
-//   POST /api/auth/login     -> check password and log in
-//   POST /api/auth/logout    -> destroy the session
-//   GET  /api/auth/me        -> current user, or 401 if not logged in
-// Register and login are rate limited (see middleware/rateLimit.js).
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
+
 
 const express = require("express");
 const {
@@ -17,9 +11,7 @@ const { loginLimiter, registerLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
 
-// Start a fresh session for a user. regenerate() issues a NEW session ID
-// at login, which prevents "session fixation" (an attacker planting a
-// known session ID before the user logs in).
+
 function logIn(req, user) {
   return new Promise((resolve, reject) => {
     req.session.regenerate((error) => {
@@ -63,8 +55,8 @@ router.post("/login", loginLimiter, async (req, res) => {
   try {
     const user = await verifyUser(username, password);
 
-    // One generic message: never reveal whether the username or the
-    // password was wrong.
+
+
     if (!user) {
       return res
         .status(401)

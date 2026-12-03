@@ -1,6 +1,4 @@
-// game-service entry point: HTTP server + Socket.IO + /api/status.
-// Sessions are no longer handled here; sockets are authenticated by
-// asking auth-service (see sockets/game.socket.js).
+
 
 const http = require("http");
 const express = require("express");

@@ -1,6 +1,5 @@
-// banana.service.test.js - the puzzle image URL from the external API is
-// only trusted if it is https and on an allowed host.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed by me.
+
+
 
 const test = require("node:test");
 const assert = require("node:assert");

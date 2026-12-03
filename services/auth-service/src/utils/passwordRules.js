@@ -1,9 +1,4 @@
-// passwordRules.js - extra checks for new passwords (virtual identity).
-// Length is checked elsewhere (8 to 72 bytes). These rules follow the idea
-// that a blocklist of common passwords beats complicated composition rules.
-// Existing accounts are not affected: only new registrations are checked.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const COMMON_PASSWORDS = new Set([
   "password", "password1", "password12", "password123", "passw0rd", "p@ssword",
@@ -25,8 +20,7 @@ const COMMON_PASSWORDS = new Set([
   "cricket", "mobile", "samsung", "apple", "iphone"
 ]);
 
-// Returns a message explaining why the password is too weak, or null if it
-// is acceptable.
+
 function weakPasswordReason(username, password) {
   const lower = password.toLowerCase();
   const name = String(username || "").toLowerCase();
@@ -39,8 +33,7 @@ function weakPasswordReason(username, password) {
     return "Your password cannot be one character repeated.";
   }
 
-  // "Password1!" is just "password" with decoration, so also check the
-  // password without trailing digits and symbols.
+
   const base = lower.replace(/[0-9!@#$%^&*._-]+$/, "");
 
   if (COMMON_PASSWORDS.has(lower) || (base.length >= 4 && COMMON_PASSWORDS.has(base))) {
@@ -50,12 +43,13 @@ function weakPasswordReason(username, password) {
   return null;
 }
 
-// Length limits for NEW passwords. Change the two numbers here to adjust them.
+
+
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 20;
 
-// Returns a message if the password lacks a capital letter or a number,
-// or null if it is fine.
+
+
 function passwordStructureProblem(password) {
   if (!/[A-Z]/.test(password)) {
     return "Your password needs at least one capital letter.";

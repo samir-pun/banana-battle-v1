@@ -1,7 +1,4 @@
-// password.rules.test.js - tests for the password rules, using Node's
-// built-in test runner. No database and no server needed.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const test = require("node:test");
 const assert = require("node:assert");

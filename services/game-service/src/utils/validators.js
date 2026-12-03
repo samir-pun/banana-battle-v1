@@ -1,7 +1,4 @@
-// validators.js - nickname and avatar validation.
-// Moved from the original server.js, logic unchanged.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const { MAX_NICKNAME_LENGTH, AVATAR_FEATURES } = require("../config");
 

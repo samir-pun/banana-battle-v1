@@ -1,34 +1,23 @@
-// game.js - the multiplayer game screen.
-// Loads the layout from game.html, then draws it from events sent by the
-// server (playersUpdate, roundStarted, roundEnded, guessResult,
-// playerSolved, chatMessage, systemMessage). The browser never asks "what
-// changed?": the server pushes updates. main.js owns the socket and forwards
-// the events to the functions below. The server decides everything (answers,
-// lives, points, who may see which chat message); this file only displays
-// what it is told and sends the player's answers and messages.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
 
-// Hearts drawn per player. Keep in sync with LIVES_PER_ROUND in config.js.
+
 const MAX_LIVES = 2;
 
-let gameScreen = null;      // the game screen element, once it is on the page
-let screenPromise = null;   // so the screen is only built once
-let gameTemplate = null;    // cached text of game.html
+let gameScreen = null;
+let screenPromise = null;
+let gameTemplate = null;
 let currentRoomCode = null;
-let lastRoomState = null;   // latest playersUpdate from the server
-let currentRound = null;    // latest roundStarted, while a round is running
-let roundEndsAt = 0;        // when the running round ends (browser clock)
-let clockTimer = null;      // updates the countdown number
-let gapTimer = null;        // counts down the pause between rounds
+let lastRoomState = null;
+let currentRound = null;
+let roundEndsAt = 0;
+let clockTimer = null;
+let gapTimer = null;
 
 function el(id) {
   return document.getElementById(id);
 }
 
-// --------------------------------------------------
-// LOAD THE SCREEN
-// --------------------------------------------------
+
+
 
 async function buildGameScreen() {
   if (!gameTemplate) {
@@ -48,7 +37,8 @@ async function buildGameScreen() {
     throw new Error("The game screen file is missing its layout.");
   }
 
-  // game.html contains sample players and messages; remove them.
+
+
   screen.querySelector("#gsPlayers").replaceChildren();
   screen.querySelector("#gsMessages").replaceChildren();
 
@@ -60,7 +50,8 @@ async function buildGameScreen() {
     socket.emit("startGame");
   });
 
-  // Send the answer. The server checks it; the browser never knows it.
+
+
   el("gsAnswerForm").addEventListener("submit", (event) => {
     event.preventDefault();
 
@@ -73,7 +64,8 @@ async function buildGameScreen() {
     input.value = "";
   });
 
-  // Send a chat message. The server decides who may see it.
+
+
   el("gsChatForm").addEventListener("submit", (event) => {
     event.preventDefault();
 
@@ -102,11 +94,9 @@ function loadGameScreen() {
   return screenPromise;
 }
 
-// --------------------------------------------------
-// STATUS LINE AND FEED
-// --------------------------------------------------
 
-// The line under the round number. kind is "good", "bad" or "" (neutral).
+
+
 function setStatus(text, kind = "") {
   const hint = el("gsHint");
 
@@ -128,8 +118,7 @@ function addMessage(text, className = "") {
   box.scrollTop = box.scrollHeight;
 }
 
-// Called by main.js on "chatMessage". Private messages (between players who
-// have solved the puzzle) only ever arrive at players allowed to see them.
+
 function handleChatMessage(data) {
   if (!gameScreen) return;
 
@@ -140,20 +129,20 @@ function handleChatMessage(data) {
   line.className = data.private ? "gs-msg gs-msg-private" : "gs-msg";
   name.textContent = data.id === socket.id ? "You" : data.nickname;
 
-  // The text is added as a text node, so it can never run as HTML.
+
   line.append(name, document.createTextNode(`: ${data.text}`));
 
   box.appendChild(line);
   box.scrollTop = box.scrollHeight;
 }
 
-// Called by main.js on "systemMessage" (someone joined or left).
+
 function handleSystemMessage(data) {
   addMessage(data.text, data.kind === "leave" ? "gs-msg-left" : "gs-msg-system");
 }
 
-// The answer box is only usable while a round is running and this player
-// has not solved it and still has lives. (The server checks this too.)
+
+
 function updateAnswerControls() {
   if (!gameScreen) return;
 
@@ -180,13 +169,8 @@ function updateAnswerControls() {
   }
 }
 
-// --------------------------------------------------
-// DRAW THE PLAYERS
-// --------------------------------------------------
 
-// One row: rank, avatar, nickname, points and hearts.
-// Text is always set with textContent (never innerHTML), so a nickname can
-// never be run as HTML or script.
+
 function buildPlayerRow(player, state) {
   const row = document.createElement("div");
   row.className = "gs-player";
@@ -202,7 +186,7 @@ function buildPlayerRow(player, state) {
   rank.className = "gs-rank";
   rank.textContent = `#${player.rank}`;
 
-  // The avatar is three stacked sprite layers, as on the landing page.
+
   const avatar = document.createElement("div");
   avatar.className = "gs-avatar";
 
@@ -254,9 +238,8 @@ function renderPlayers(data) {
   }
 }
 
-// --------------------------------------------------
-// TIMER
-// --------------------------------------------------
+
+
 
 function stopClock() {
   clearInterval(clockTimer);
@@ -287,9 +270,7 @@ function startClock() {
   clockTimer = setInterval(updateClock, 200);
 }
 
-// --------------------------------------------------
-// PUZZLE
-// --------------------------------------------------
+
 
 function showPuzzle() {
   if (!gameScreen || !currentRound) return;
@@ -328,8 +309,9 @@ function handleRoundStarted(data) {
   showPuzzle();
 }
 
-// Called by main.js on "roundEnded": the answer is revealed now, and a short
-// countdown shows when the next round (or the final result) comes.
+
+
+
 function handleRoundEnded(data) {
   currentRound = null;
   stopClock();
@@ -373,11 +355,10 @@ function handleRoundEnded(data) {
   }, 1000);
 }
 
-// --------------------------------------------------
-// ANSWER RESULTS
-// --------------------------------------------------
 
-// Only the player who answered gets this event.
+
+
+
 function handleGuessResult(data) {
   if (!gameScreen) return;
 
@@ -390,7 +371,8 @@ function handleGuessResult(data) {
   }
 }
 
-// Everyone in the room gets this event.
+
+
 function handlePlayerSolved(data) {
   if (!gameScreen) return;
 
@@ -399,14 +381,12 @@ function handlePlayerSolved(data) {
   addMessage(`${who} solved it!`, "gs-msg-solved");
 }
 
-// Rejected answers and other problems sent by the server.
+
 function showGameError(text) {
   setStatus(text, "bad");
 }
 
-// --------------------------------------------------
-// HEADER AND OVERLAY
-// --------------------------------------------------
+
 
 function renderOverlay(data) {
   const overlay = el("gsOverlay");
@@ -414,8 +394,8 @@ function renderOverlay(data) {
   const text = el("gsOverlayText");
   const startBtn = el("gsStartBtn");
 
-  // Between rounds, handleRoundEnded owns the overlay (answer and countdown).
-  // Someone who joined during the pause still sees a message.
+
+
   if (data.state === "between") {
     if (overlay.hidden) {
       title.textContent = "Round over";

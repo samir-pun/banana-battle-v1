@@ -1,12 +1,9 @@
-// validators.test.js - tests for nickname and avatar validation, using
-// Node's built-in test runner.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const test = require("node:test");
 const assert = require("node:assert");
 
-// config.js refuses to load without a session secret.
+
 process.env.SESSION_SECRET = "test-secret";
 
 const {

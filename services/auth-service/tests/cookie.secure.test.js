@@ -1,14 +1,10 @@
-// cookie.secure.test.js - tests for the secure session cookie in production,
-// behind an HTTPS proxy. Uses Node's built-in test runner, the real Express
-// app on a random port and an in-memory database.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const test = require("node:test");
 const assert = require("node:assert");
 const http = require("node:http");
 
-// Must be set BEFORE the app is loaded: config.js reads these once.
+
 process.env.SESSION_SECRET = "test-secret";
 process.env.NODE_ENV = "production";
 process.env.TRUST_PROXY = "1";

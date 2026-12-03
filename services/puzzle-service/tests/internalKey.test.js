@@ -1,12 +1,9 @@
-// internalKey.test.js - tests for the internal key check, using Node's
-// built-in test runner. No server and no network.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const test = require("node:test");
 const assert = require("node:assert");
 
-// Must be set BEFORE the middleware is loaded: config.js reads it once.
+
 process.env.INTERNAL_API_KEY = "test-internal-key";
 
 const { requireInternalKey } = require("../src/middleware/internalKey");

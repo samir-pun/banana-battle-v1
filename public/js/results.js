@@ -1,9 +1,5 @@
-// results.js - the round results shown during the pause between rounds:
-// every player with the points they earned in the round that just ended.
-// The server sends the list (roundEnded, "results"), sorted highest first.
-// All text is set with textContent, never as HTML.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
+
 
 function renderRoundResults(results) {
   const list = document.getElementById("gsResults");

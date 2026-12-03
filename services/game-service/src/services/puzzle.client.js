@@ -1,6 +1,5 @@
-// puzzle.client.js - gets a puzzle (with its answer) for a game round from
-// puzzle-service. Replaces the old require("./puzzle.service"); the function
-// keeps the same name and returns the same { image, answer }.
+
+
 
 const { PUZZLE_URL, INTERNAL_API_KEY } = require("../config");
 

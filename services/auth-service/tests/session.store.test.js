@@ -1,8 +1,5 @@
-// session.store.test.js - tests for the SQLite session store, using Node's
-// built-in test runner. Most tests use an in-memory database; one uses a
-// temporary file to prove sessions survive a "restart".
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
+
 
 const test = require("node:test");
 const assert = require("node:assert");
@@ -12,7 +9,7 @@ const path = require("node:path");
 
 const { SqliteSessionStore } = require("../src/middleware/sessionStore");
 
-// The store uses callbacks, so these helpers turn them into promises.
+
 const call = (fn, ...args) =>
   new Promise((resolve, reject) =>
     fn(...args, (error, result) => (error ? reject(error) : resolve(result)))

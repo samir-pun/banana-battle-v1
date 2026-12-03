@@ -1,13 +1,9 @@
-// game.engine.test.js - tests for the game engine, using Node's built-in
-// test runner. No network and no server: a fake io and a fake puzzle.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
 
 const test = require("node:test");
 const assert = require("node:assert");
 
-// Fast timings for the tests. config.js reads these when it is first loaded,
-// so they must be set BEFORE the modules below are required.
+
 process.env.SESSION_SECRET = "test-secret";
 process.env.ROUND_DURATION_MS = "60";
 process.env.ROUND_GAP_MS = "30";
@@ -99,11 +95,8 @@ test("only the host can start the game", () => {
   assert.strictEqual(room.state, "waiting");
 });
 
-// --------------------------------------------------
-// Answers, lives and points
-// --------------------------------------------------
 
-// Start a round for the given players and wait until it is running.
+
 async function setupRound(code, names) {
   const events = [];
   const engine = createGameEngine(

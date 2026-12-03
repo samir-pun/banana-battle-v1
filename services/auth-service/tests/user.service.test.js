@@ -1,13 +1,10 @@
-// user.service.test.js - tests for user accounts (virtual identity), using
-// Node's built-in test runner and an in-memory database, so the real
-// database is never touched.
-// Code generated with AI assistance (Claude, Anthropic), then reviewed
-// and moved into this module by me.
+
+
 
 const test = require("node:test");
 const assert = require("node:assert");
 
-// Must be set BEFORE user.service is loaded, which opens the database.
+
 process.env.DATABASE_PATH = ":memory:";
 
 const {
