@@ -76,10 +76,31 @@ function getPublicPlayers(room) {
   return list.map((player, index) => ({ ...player, rank: index + 1 }));
 }
 
+// Is this account already in a room through a DIFFERENT socket (another tab)?
+function isUserInRoomElsewhere(userId, socketId) {
+  for (const room of rooms.values()) {
+    for (const player of room.players.values()) {
+      if (player.userId === userId && player.id !== socketId) return true;
+    }
+  }
+
+  return false;
+}
+
+
+
+
+
+
+
+
+
+
 module.exports = {
   rooms,
   generateRoomCode,
   createRoomState,
   createPlayer,
-  getPublicPlayers
+  getPublicPlayers,
+  isUserInRoomElsewhere
 };

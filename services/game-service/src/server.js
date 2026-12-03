@@ -11,6 +11,7 @@ const { rooms } = require("./services/room.service");
 const { registerSocketHandlers } = require("./sockets/game.socket");
 
 const app = express();
+app.disable("x-powered-by");
 
 app.get("/api/status", (req, res) => {
   res.json({

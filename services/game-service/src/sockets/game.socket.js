@@ -10,21 +10,35 @@
 //                                 gameOver
 //
 // Sockets are authenticated: only logged-in users (valid session) may connect.
+// Abuse protection: one account can only be in one room at a time, room
+// actions are rate limited per account, the number of rooms is capped, and
+// open sockets are re-checked so a logout or expired session disconnects them.
 //
 // Code generated with AI assistance (Claude, Anthropic), then reviewed
 // and moved into this module by me.
 
-const { MAX_PLAYERS_PER_ROOM, ROUNDS_PER_GAME } = require("../config");
+const {
+  MAX_PLAYERS_PER_ROOM,
+  ROUNDS_PER_GAME,
+  MAX_ROOMS,
+  ROOM_ACTION_WINDOW_MS,
+  ROOM_ACTIONS_PER_WINDOW,
+  START_GAME_PER_WINDOW,
+  SOCKET_REVALIDATE_MS,
+  SOCKET_MAX_LIFETIME_MS
+} = require("../config");
 const {
   rooms,
   generateRoomCode,
   createRoomState,
   createPlayer,
-  getPublicPlayers
+  getPublicPlayers,
+  isUserInRoomElsewhere
 } = require("../services/room.service");
 const { createGameEngine } = require("../services/game.service");
 const { getUserFromCookie } = require("../services/auth.client");
 const { validateNickname, validateAvatar } = require("../utils/validators");
+const { createRateLimiter } = require("../utils/rateLimiter");
 
 // Chat limits: short messages, and no flooding.
 const CHAT_MAX_LENGTH = 120;
@@ -50,6 +64,32 @@ function registerSocketHandlers(io) {
 
   // The game engine: rounds, timer, lives and points.
   const engine = createGameEngine(io, broadcastPlayers);
+
+  // Limits per account (not per socket), so opening more sockets does not help.
+  const roomActionLimiter = createRateLimiter({
+    windowMs: ROOM_ACTION_WINDOW_MS,
+    max: ROOM_ACTIONS_PER_WINDOW
+  });
+  const startGameLimiter = createRateLimiter({
+    windowMs: ROOM_ACTION_WINDOW_MS,
+    max: START_GAME_PER_WINDOW
+  });
+
+  // True (and tells the player) when they are doing this too often.
+  function tooFast(socket, limiter) {
+    if (limiter.allow(socket.data.userId)) return false;
+
+    socket.emit("gameError", {
+      message: "You are doing that too often. Please wait a moment."
+    });
+    return true;
+  }
+
+  // Disconnect a socket with a reason the browser can show.
+  function kick(socket, message) {
+    socket.emit("gameError", { message });
+    socket.disconnect(true); // fires "disconnect", which removes the player
+  }
 
   // Remove a player from their room; delete the room if it becomes empty.
   function removePlayer(socket) {
@@ -95,11 +135,27 @@ function registerSocketHandlers(io) {
   }
 
   function createRoom(socket, data = {}) {
+    if (tooFast(socket, roomActionLimiter)) return;
+
     const nickname = validateNickname(data.nickname);
 
     if (!nickname) {
       socket.emit("gameError", {
         message: "Please enter a valid nickname."
+      });
+      return;
+    }
+
+    if (isUserInRoomElsewhere(socket.data.userId, socket.id)) {
+      socket.emit("gameError", {
+        message: "This account is already in a game in another tab or window."
+      });
+      return;
+    }
+
+    if (rooms.size >= MAX_ROOMS) {
+      socket.emit("gameError", {
+        message: "The server is full right now. Please try again later."
       });
       return;
     }
@@ -126,6 +182,8 @@ function registerSocketHandlers(io) {
   }
 
   function joinRoom(socket, data = {}) {
+    if (tooFast(socket, roomActionLimiter)) return;
+
     const nickname = validateNickname(data.nickname);
 
     if (!nickname) {
@@ -168,6 +226,13 @@ function registerSocketHandlers(io) {
 
     if (socket.data.roomCode === roomCode) {
       socket.emit("roomJoined", { roomCode });
+      return;
+    }
+
+    if (isUserInRoomElsewhere(socket.data.userId, socket.id)) {
+      socket.emit("gameError", {
+        message: "This account is already in a game in another tab or window."
+      });
       return;
     }
 
@@ -252,8 +317,6 @@ function registerSocketHandlers(io) {
   }
 
   // Authentication for sockets: only logged-in users may connect.
-  // This runs once, when the connection is made.
-    // Authentication for sockets: only logged-in users may connect.
   // This runs once, when the connection is made. The login cookie sent
   // with the connection is checked by auth-service.
   io.use(async (socket, next) => {
@@ -268,6 +331,8 @@ function registerSocketHandlers(io) {
       // never from anything the browser sends.
       socket.data.userId = user.id;
       socket.data.username = user.username;
+      socket.data.cookie = socket.request.headers.cookie; // for the re-check below
+      socket.data.connectedAt = Date.now();
       next();
     } catch (error) {
       console.error("Auth service unreachable:", error.message);
@@ -289,6 +354,7 @@ function registerSocketHandlers(io) {
 
     // Host starts the game (the engine checks that the sender is the host).
     socket.on("startGame", () => {
+      if (tooFast(socket, startGameLimiter)) return;
       engine.startGame(socket);
     });
 
@@ -312,6 +378,42 @@ function registerSocketHandlers(io) {
       console.log("Player disconnected:", socket.id);
     });
   });
+
+  // Re-check every open socket's login. A socket is only authenticated when
+  // it connects, so without this it would outlive a logout. Sockets sharing
+  // one cookie (same browser) are checked with a single call.
+  const loginCheck = setInterval(async () => {
+    const byCookie = new Map();
+
+    for (const socket of io.sockets.sockets.values()) {
+      const list = byCookie.get(socket.data.cookie) || [];
+      list.push(socket);
+      byCookie.set(socket.data.cookie, list);
+    }
+
+    await Promise.all(
+      Array.from(byCookie, async ([cookie, sockets]) => {
+        try {
+          const user = await getUserFromCookie(cookie);
+
+          for (const socket of sockets) {
+            if (!user || user.id !== socket.data.userId) {
+              kick(socket, "You were logged out. Please log in again.");
+            } else if (
+              Date.now() - socket.data.connectedAt >
+              SOCKET_MAX_LIFETIME_MS
+            ) {
+              kick(socket, "Your session expired. Please log in again.");
+            }
+          }
+        } catch (error) {
+          // auth-service unreachable: keep players connected, retry next time
+          console.error("Login re-check failed:", error.message);
+        }
+      })
+    );
+  }, SOCKET_REVALIDATE_MS);
+  loginCheck.unref();
 }
 
 module.exports = { registerSocketHandlers };
