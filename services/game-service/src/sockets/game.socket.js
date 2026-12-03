@@ -23,7 +23,7 @@ const {
   getPublicPlayers
 } = require("../services/room.service");
 const { createGameEngine } = require("../services/game.service");
-const { getUserById } = require("../services/user.service");
+const { getUserFromCookie } = require("../services/auth.client");
 const { validateNickname, validateAvatar } = require("../utils/validators");
 
 // Chat limits: short messages, and no flooding.
@@ -253,19 +253,26 @@ function registerSocketHandlers(io) {
 
   // Authentication for sockets: only logged-in users may connect.
   // This runs once, when the connection is made.
-  io.use((socket, next) => {
-    const userId = socket.request.session?.userId;
-    const user = userId ? getUserById(userId) : null;
+    // Authentication for sockets: only logged-in users may connect.
+  // This runs once, when the connection is made. The login cookie sent
+  // with the connection is checked by auth-service.
+  io.use(async (socket, next) => {
+    try {
+      const user = await getUserFromCookie(socket.request.headers.cookie);
 
-    if (!user) {
-      return next(new Error("unauthorized"));
+      if (!user) {
+        return next(new Error("unauthorized"));
+      }
+
+      // Remember WHO this socket is, taken from auth-service,
+      // never from anything the browser sends.
+      socket.data.userId = user.id;
+      socket.data.username = user.username;
+      next();
+    } catch (error) {
+      console.error("Auth service unreachable:", error.message);
+      next(new Error("unauthorized"));
     }
-
-    // Remember WHO this socket is, taken from the server-side session,
-    // never from anything the browser sends.
-    socket.data.userId = user.id;
-    socket.data.username = user.username;
-    next();
   });
 
   // Register the event listeners for every new connection.

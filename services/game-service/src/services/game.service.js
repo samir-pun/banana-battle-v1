@@ -19,7 +19,7 @@ const {
   MIN_POINTS_PER_ROUND
 } = require("../config");
 const { rooms, getPublicPlayers } = require("./room.service");
-const { fetchRoundPuzzle } = require("./puzzle.service");
+const { fetchRoundPuzzle } = require("./puzzle.client");
 
 // Points for a correct answer.
 //   msLeft    - milliseconds remaining on the round timer when answered
