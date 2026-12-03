@@ -9,6 +9,7 @@ const { sessionMiddleware } = require("./middleware/session");
 const authRoutes = require("./routes/auth.routes");
 
 const app = express();
+app.disable("x-powered-by");
 
 if (TRUST_PROXY > 0) {
   app.set("trust proxy", TRUST_PROXY);
