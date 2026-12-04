@@ -42,8 +42,7 @@ function getRoundResults(room) {
     .sort((a, b) => b.points - a.points);
 }
 
-// The engine is created with the things it depends on, so a test can give it
-// a fake io and a fake puzzle fetcher (dependency injection).
+
 function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) {
   function clearTimer(room) {
     if (room.timer) {
@@ -183,8 +182,7 @@ function createGameEngine(io, broadcastPlayers, fetchPuzzle = fetchRoundPuzzle) 
     broadcastPlayers(room.code);
   }
 
-  // Someone joins while a round is running: send them the current puzzle with
-  // the time that is left.
+
   function syncPlayer(socket, room) {
     if (room.state !== "playing" || !room.currentPuzzle) return;
 
