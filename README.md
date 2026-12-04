@@ -1,12 +1,3 @@
-# Banana Battle
-
-A multiplayer puzzle game. Players log in, pick a nickname and an avatar,
-create or join a room, and race to solve the same banana puzzle. Faster
-answers score more points, and every wrong guess costs a life.
-
-Built with Node.js, Express, Socket.IO and SQLite as a set of
-**microservices** behind one gateway, using the external
-[Banana Game API](https://marcconrad.com/uob/banana/) by Marc Conrad.
 
 ## Architecture
 
@@ -32,246 +23,131 @@ Built with Node.js, Express, Socket.IO and SQLite as a set of
                                                                  (external, REST/JSON)
 ```
 
-| Service | Port | Responsibility | Owns |
-|---|---|---|---|
-| **gateway** | 5001 | Single entry point. Serves the front-end, adds security headers, forwards `/api/auth` to auth-service and `/api/status` + `/socket.io` to game-service | nothing |
-| **auth-service** | 5002 | Register, log in, log out, "who am I" (`/api/auth/me`) | users and login sessions (its own SQLite database) |
-| **puzzle-service** | 5003 | Fetches puzzles from the Banana API and validates them. Internal only: the gateway does not forward to it | nothing (stateless) |
-| **game-service** | 5004 | Rooms, rounds, timer, lives, points, chat, Socket.IO events | rooms and game state (in memory) |
+## Banana Battle
 
-The services talk to each other over plain HTTP:
+Banana Battle is a multiplayer puzzle game I made for CIS046-3 Software for Enterprise. You log in, pick a nickname and an avatar, then create a room or join a friend's. Everyone in the room gets the same banana puzzle and races to solve it. The faster you answer the more points you get, and each wrong guess costs a life (you start with 2 per round).
 
-- **gateway to services:** reverse proxy (HTTP and WebSocket upgrade).
-- **game-service to auth-service:** `GET /api/auth/me` with the browser's
-  cookie, to find out who a socket belongs to.
-- **game-service to puzzle-service:** `GET /internal/round-puzzle`, protected
-  by a shared secret in the `X-Internal-Key` header.
+It's written in Node.js with Express, Socket.IO and SQLite. The puzzles come from Marc Conrad's Banana Game API. I started with one big server and later split it into small services behind a gateway.
 
-## Requirements
+## How it fits together
+Browser -> gateway (5001) -> auth-service (5002)
+                          -> game-service (5004) -> auth-service
+                                                 -> puzzle-service (5003) -> Banana API
+gateway (5001): the only thing the browser talks to. It serves the files in public/, sets the security headers and passes requests on to the right service (including WebSockets).
+auth-service (5002): register, login, logout and "who am I". It has its own SQLite database for users and sessions.
+puzzle-service (5003): gets puzzles from the Banana API. The gateway doesn't forward anything to it, so only game-service can reach it.
+game-service (5004): rooms, rounds, the timer, lives, points, chat and all the Socket.IO events. Game state is kept in memory.
 
-- Node.js 20.6 or newer (the start scripts use `--env-file`)
+The services use plain HTTP and JSON. game-service asks auth-service who a cookie belongs to (GET /api/auth/me), and asks puzzle-service for a puzzle (GET /internal/round-puzzle) with a shared secret in the X-Internal-Key header.
 
-## Run it
+## Running it
 
-```bash
+You need Node.js 20.6 or newer, because the start scripts use --env-file.
+
+bash
 npm run install:all
-```
 
-Create the `.env` file of each service from its example:
-
-```bash
 for d in gateway services/auth-service services/puzzle-service services/game-service; do
   cp $d/.env.example $d/.env
 done
-```
 
-Then set the two secrets. Make a long random value for each:
+Then you have to fill in two secrets. Generate a random value with:
 
-```bash
+bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
+Put one value in services/auth-service/.env as SESSION_SECRET.
+Put another value in INTERNAL_API_KEY in both services/puzzle-service/.env and services/game-service/.env. It has to be identical in the two files.
 
-- `services/auth-service/.env`: set `SESSION_SECRET` to one value.
-- `services/puzzle-service/.env` **and** `services/game-service/.env`: set
-  `INTERNAL_API_KEY` to the **same** value in both files.
+Then start everything and open http://localhost:5001:
 
-Start everything with one command and open http://localhost:5001
-
-```bash
+bash
 npm start
-```
 
-For auto-restart while developing: `npm run dev`. Run all automated tests
-with `npm test`.
+npm run dev restarts on changes and npm test runs all the tests. The services only read .env on start-up, so restart after editing it.
 
-The services read their `.env` only at start-up, so restart after changing one.
-
-## How to play
-
-1. Create an account (or log in).
-2. Choose a nickname and customise your avatar, then click **Play now** to
-   create a room, or enter a friend's room code and click **Join a room**.
-3. The host clicks **Start game**. Everyone gets the same puzzle.
-4. Type the number you think is the answer. You have **2 lives per round**:
-   a wrong guess costs one, and with none left you cannot guess until the
-   next round.
-5. The faster you solve it, the more points you earn. Solving after losing
-   a life gives half points.
-6. A round ends when the timer runs out or everyone is done. After a
-   5-second pause the next round starts. The player with the most points
-   after the last round wins. During each pause you see the points every
-   player earned in that round, and at the end a podium shows the final
-   ranking.
-7. Use the chat to talk to the room. Once you have solved a puzzle, your
-   messages only reach other players who have solved it, so nobody can give
-   the answer away.
+## Playing
+Create an account or log in.
+Choose a nickname and avatar, then either click Play now to make a room or type a room code and click Join a room.
+The host clicks Start game and everybody gets the same puzzle.
+Type the number you think is the answer. If you get it wrong you lose a life, and with no lives left you have to wait for the next round.
+Faster answers give more points. If you solve it after losing a life you only get half.
+A round ends when the timer runs out or everyone is finished. After a short pause the next one starts, and at the end a podium shows the final ranking.
+There's a chat. Once you've solved the puzzle, your messages only go to other players who have solved it too, so nobody can leak the answer.
 
 ## Design notes
 
-### Interoperability
+## Interoperability
 
-- `services/puzzle-service/src/services/banana.service.js` is the only file
-  that talks to the Banana API (a REST call over HTTPS that returns JSON).
-  The response shape is validated, and the puzzle image URL is only accepted
-  if it is `https` and on an allowed host.
-- The services interoperate over HTTP with JSON: the gateway proxies requests,
-  game-service asks auth-service who a cookie belongs to, and asks
-  puzzle-service for a puzzle. Each service could be rewritten in another
-  language without the others noticing, as long as it keeps the same endpoints.
-- Puzzle answers are returned only to game-service over the internal endpoint.
-  Browsers never see an answer until a round has ended.
+Only services/puzzle-service/src/services/banana.service.js talks to the Banana API. It's a REST call over HTTPS that returns JSON. I check the shape of the response, and I only accept the image URL if it's https and on an allowed host, because I don't want to trust data from outside blindly.
 
-### Event-driven programming
+Between my own services I also use HTTP and JSON, so in theory any one of them could be rewritten in another language as long as it keeps the same endpoints. The answer to a puzzle only goes from puzzle-service to game-service and never to the browser until the round is over.
 
-- The browser and game-service talk through Socket.IO events. The server
-  pushes updates (players, rounds, results, chat) instead of the browser
-  asking for them. See the event table below.
-- Game flow is driven by events and timers: a round starts on `startGame`,
-  ends on a timeout or when everyone has answered, then a pause timer starts
-  the next one.
-- Socket.IO middleware (`io.use`) authenticates every connection before any
-  event handler runs.
+## Events
 
-### Virtual identity
+The browser and game-service talk through Socket.IO events, so the server pushes updates (players, rounds, results, chat) and the browser doesn't have to keep asking. The game itself moves on events and timers: a round begins on startGame, ends when time runs out or everyone has answered, and then a pause timer starts the next round. Every socket connection goes through io.use first, which checks who the user is before any handler runs.
 
-- Passwords are hashed with bcrypt and stored in auth-service's SQLite
-  database. Password rules reject short, common, repetitive and
-  username-containing passwords.
-- A signed, `httpOnly`, `sameSite=lax` session cookie keeps you logged in
-  (`secure` in production). The session is stored in SQLite, so it survives a
-  restart, and a new session ID is issued at login (prevents session fixation).
-- Login uses one generic error message and a dummy hash comparison, so neither
-  the message nor the response time reveals whether a username exists.
-- Other services never read sessions. They ask auth-service
-  (`/api/auth/me`), so auth-service is the only place that decides who is
-  logged in.
-- The identity of every player comes from the session, never from anything
-  the browser sends. Open sockets are re-checked against auth-service every
-  30 seconds, so logging out (or an expired session) disconnects them.
+The full list of events is at the bottom.
 
-### Version control
+## Virtual identity
+Passwords are hashed with bcrypt and stored in auth-service's SQLite database. The password rules reject passwords that are short, common, repetitive or contain the username.
+Logging in sets a signed, httpOnly, sameSite=lax session cookie (and secure in production). The session is stored in SQLite so it survives a restart, and a new session ID is made at login to stop session fixation.
+Login always gives the same error message and does a dummy hash comparison, so you can't tell whether a username exists from the message or from how long it takes.
+The other services never read sessions themselves. They ask auth-service, so it's the one place that decides who is logged in.
+A player's identity always comes from the session and never from something the browser sends. Open sockets are checked against auth-service every 30 seconds, so logging out disconnects them.
+## Version control
 
-- The original monolith is kept in the Git history, and the conversion to
-  microservices was done on a separate `microservices` branch and merged
-  through a pull request.
-- Tags mark the two architectures: `v1-monolith` and `v2-microservices`.
-- The repository is split by service (`gateway/`, `services/...`), and each
-  service has its own `package.json`, tests and `.env.example`, so each part
-  can change and be reviewed on its own.
-- Dependabot (`.github/dependabot.yml`) checks the npm dependencies of every
-  service each week.
+I first built the whole game as one server, and that version is still in the Git history. I did the move to microservices on a separate microservices branch and merged it with a pull request. The two versions are tagged v1-monolith and v2-microservices.
 
-## Security measures
+Each service has its own folder, package.json, tests and .env.example, so I can change and review one part without touching the others. Dependabot (.github/dependabot.yml) checks the npm dependencies of every service weekly.
 
-| Risk | Measure |
-|---|---|
-| Clickjacking, MIME sniffing, script injection | Gateway sends a Content-Security-Policy, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a referrer policy (helmet) |
-| Information leak | `X-Powered-By` is disabled in every service |
-| Password guessing and mass sign-ups | Login and register are rate limited per address (auth-service) |
-| Same account twice | One account can be in only one room at a time |
-| Room spam and server overload | Room actions (create, join, start) are rate limited per account, and the total number of rooms is capped |
-| Chat flooding | At most 5 messages per 10 seconds per socket, max 120 characters |
-| Socket outliving a login | Sockets are re-checked every 30 seconds and cut off after one session lifetime |
-| Direct access to puzzle answers | puzzle-service has no public routes; its only endpoint needs the shared `X-Internal-Key` (compared in constant time) |
-| Untrusted data from the external API | Response shape and image URL (https + allowed host) are validated |
-| Vulnerable dependencies | `npm audit` and Dependabot |
+## Security
+The gateway sends a Content-Security-Policy, X-Frame-Options: DENY, X-Content-Type-Options: nosniff and a referrer policy (using helmet). X-Powered-By is turned off everywhere.
+Login and register are rate limited per address.
+Creating, joining and starting rooms is rate limited per account, and the number of rooms is capped. One account can only be in one room at a time.
+Chat is limited to 5 messages per 10 seconds per socket and 120 characters each.
+Sockets are re-checked every 30 seconds and cut off after one session lifetime.
+puzzle-service has no public routes, and its one endpoint needs the shared X-Internal-Key, which is compared in constant time.
+I run npm audit and use Dependabot for vulnerable dependencies.
 
 ## Settings
 
-Each service has a `.env` file (see its `.env.example`).
+Every service has a .env file, and each one has a .env.example showing the options.
 
-| Service | Variable | Meaning |
-|---|---|---|
-| gateway | `PORT` | Port (default 5001) |
-| gateway | `AUTH_URL`, `GAME_URL` | Where to forward requests |
-| gateway | `BANANA_IMAGE_HOSTS` | Allowed puzzle image hosts for the CSP (optional) |
-| auth-service | `PORT` | Port (default 5002) |
-| auth-service | `SESSION_SECRET` | Secret that signs the login cookie (**required**) |
-| auth-service | `TRUST_PROXY` | Number of proxies in front of it (`1`: the gateway) |
-| auth-service | `AUTH_MAX_ATTEMPTS`, `AUTH_WINDOW_MS`, `DATABASE_PATH` | Optional overrides, mainly for tests |
-| puzzle-service | `PORT` | Port (default 5003) |
-| puzzle-service | `INTERNAL_API_KEY` | Shared secret with game-service (**required**) |
-| puzzle-service | `BANANA_IMAGE_HOSTS` | Allowed puzzle image hosts (optional) |
-| game-service | `PORT` | Port (default 5004) |
-| game-service | `AUTH_URL`, `PUZZLE_URL` | Where to reach the other services |
-| game-service | `INTERNAL_API_KEY` | Same value as in puzzle-service (**required**) |
-| game-service | `ROUNDS_PER_GAME`, `ROUND_DURATION_MS`, `ROUND_GAP_MS` | Optional game timing overrides |
-| game-service | `MAX_ROOMS`, `ROOM_ACTIONS_PER_WINDOW`, `START_GAME_PER_WINDOW`, `SOCKET_REVALIDATE_MS` | Optional abuse-limit overrides |
+gateway: PORT (5001), AUTH_URL, GAME_URL, BANANA_IMAGE_HOSTS (optional)
+auth-service: PORT (5002), SESSION_SECRET (required), TRUST_PROXY (1 because of the gateway), and optional AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, DATABASE_PATH
+puzzle-service: PORT (5003), INTERNAL_API_KEY (required), BANANA_IMAGE_HOSTS (optional)
+game-service: PORT (5004), AUTH_URL, PUZZLE_URL, INTERNAL_API_KEY (required, same as puzzle-service), and optional ROUNDS_PER_GAME, ROUND_DURATION_MS, ROUND_GAP_MS, MAX_ROOMS, ROOM_ACTIONS_PER_WINDOW, START_GAME_PER_WINDOW, SOCKET_REVALIDATE_MS
 
-The game rules and limits live in `services/game-service/src/config.js`.
+The game rules are in services/game-service/src/config.js.
 
 ## Project structure
-
-```
-gateway/
-  src/server.js          static files, security headers, proxy
+gateway/src/server.js            static files, security headers, proxy
 services/
-  auth-service/
-    src/                 app.js, server.js, config.js
-      middleware/        session, session store, rate limiting
-      routes/            auth.routes.js
-      services/          user.service.js (accounts)
-      utils/             password rules
-    tests/
-    data/                SQLite database (created automatically, not in Git)
-  puzzle-service/
-    src/                 server.js, config.js
-      middleware/        internal key check
-      services/          Banana API client, round puzzle
-    tests/
-  game-service/
-    src/                 server.js, config.js
-      sockets/           Socket.IO events
-      services/          rooms, game engine, auth and puzzle clients
-      utils/             input validation, rate limiter
-    tests/
-public/
-  index.html             landing page (nickname, avatar, rooms)
-  login.html             log in / create account
-  game.html              layout of the game screen
-  css/                   style.css, game.css
-  js/                    avatar.js, auth.js, game.js, results.js, podium.js, main.js
-  image/avatar/          avatar sprite atlases
-```
+  auth-service/                  app, config, middleware (session, rate limit), routes, user service, password rules, tests, data/ (SQLite, not in Git)
+  puzzle-service/                server, config, internal key middleware, Banana API client, tests
+  game-service/                  server, config, sockets, rooms and game engine, auth and puzzle clients, validators, rate limiter, tests
+public/                          html pages, css, js (avatar, auth, game, results, podium, main), avatar images
+Socket events
 
-## Socket events
+Browser to server: createRoom, joinRoom, startGame, submitAnswer, chatMessage, leaveRoom
 
-| Direction | Events |
-|---|---|
-| Browser to server | `createRoom`, `joinRoom`, `startGame`, `submitAnswer`, `chatMessage`, `leaveRoom` |
-| Server to browser | `roomCreated`, `roomJoined`, `playersUpdate`, `roundStarted`, `guessResult`, `playerSolved`, `roundEnded`, `gameOver`, `chatMessage`, `systemMessage`, `gameError` |
+Server to browser: roomCreated, roomJoined, playersUpdate, roundStarted, guessResult, playerSolved, roundEnded, gameOver, chatMessage, systemMessage, gameError
 
 ## Tests
 
-`npm test` runs the automated tests of the three services with Node's
-built-in test runner (no extra libraries):
+npm test runs the tests for all three services with Node's built-in test runner, so there are no extra libraries.
 
-- **auth-service:** account creation and login, password rules, the SQLite
-  session store, secure cookie settings.
-- **game-service:** the game engine (rounds, lives, points), room state,
-  input validation, the rate limiter.
-- **puzzle-service:** the internal key check and the image URL validation.
+auth-service: creating accounts and logging in, password rules, the SQLite session store and the secure cookie settings
+game-service: the game engine (rounds, lives, points), rooms, input validation and the rate limiter
+puzzle-service: the internal key check and the image URL validation
 
-## Limitations
-
-- Rooms and games live in game-service's memory, so they are lost when it
-  restarts and it can only run as a single instance. Scaling it out would
-  need a shared store such as Redis.
-- Each service uses its own database or memory by design, but auth-service
-  uses SQLite, which suits one server only.
-- Traffic between the services is plain HTTP on localhost. A real deployment
-  would put them on a private network or add TLS, and would terminate HTTPS
-  at the gateway (set `NODE_ENV=production` so the `secure` cookie flag is on).
-- The internal API key is a single shared secret. Stronger options would be
-  per-service credentials or mutual TLS.
-- Sessions are server-side cookies, so every other service must ask
-  auth-service who a user is. Signed tokens (JWT) would avoid that call, but
-  make logging out and revoking access harder.
-- Puzzle answers are single digits, which is why wrong guesses cost lives.
+## Things I'd improve
+Rooms live in game-service's memory, so they disappear if it restarts and I can only run one instance. To scale it I'd need something shared like Redis.
+auth-service uses SQLite, which is fine for one server but not for several.
+The services talk over plain HTTP on localhost. In a real deployment I'd put them on a private network or add TLS, and end HTTPS at the gateway with NODE_ENV=production.
+The internal API key is one shared secret. Per-service credentials or mutual TLS would be stronger.
+Sessions are cookies stored on the server, so every service has to ask auth-service who a user is. Signed tokens (JWT) would avoid that call, but logging out and revoking access would get harder.
+Puzzle answers are single digits, which is why a wrong guess costs a life.
 
 ## Acknowledgements
-
-- Puzzle data: Banana Game API by Marc Conrad
-  (https://marcconrad.com/uob/banana/).
-- Parts of the code were generated with AI assistance (Claude, Anthropic),
-  then reviewed by me. Source files carry a comment saying so.
+Puzzle data comes from the Banana Game API by Marc Conrad (https://marcconrad.com/uob/banana/).
